@@ -1,38 +1,33 @@
-create table admins(user_id uuid primary key);
-create table departements(id uuid primary key default gen_random_uuid(), nom text not null, universite text not null,
- code_membre uuid unique not null default gen_random_uuid(), code_resp uuid unique not null default gen_random_uuid());
-create table membres(id uuid primary key default gen_random_uuid(), departement_id uuid not null references departements on delete cascade,
- nom text not null check(length(nom) between 2 and 80), email text not null, role text not null check(role in('membre','responsable')),
- date_adhesion date not null default current_date, unique(departement_id,email));
-create unique index un_responsable on membres(departement_id) where role='responsable';
-alter table admins enable row level security;
-alter table departements enable row level security;
-alter table membres enable row level security;
-create function est_admin() returns boolean language sql security definer set search_path=public as
-$$ select exists(select 1 from admins where user_id=auth.uid()) $$;
-create policy a on departements for all using(est_admin()) with check(est_admin());
-create policy a on membres for all using(est_admin()) with check(est_admin());
-create function invitation(p_code uuid) returns json language sql security definer set search_path=public as
-$$ select json_build_object('nom',nom,'universite',universite,'role',case when code_resp=p_code then 'responsable' else 'membre' end)
- from departements where p_code in(code_membre,code_resp) $$;
-create function rejoindre(p_code uuid,p_nom text,p_email text) returns uuid language plpgsql security definer set search_path=public as
-$$ declare d departements; r uuid; begin
- select * into d from departements where p_code in(code_membre,code_resp);
- if d.id is null then raise exception 'Lien d’invitation invalide'; end if;
- insert into membres(departement_id,nom,email,role) values(d.id,trim(p_nom),lower(trim(p_email)),
-  case when d.code_resp=p_code then 'responsable' else 'membre' end) returning id into r;
- return r;
-exception when unique_violation then raise exception 'Cet e-mail est déjà inscrit, ou ce département a déjà un responsable';
+-- À exécuter une fois, après schema.sql
+create table equipe(user_id uuid primary key, role text not null check(role in('partenariats','departement')), departement_id uuid references departements on delete cascade);
+create table demandes(id uuid primary key default gen_random_uuid(), type text not null check(type in('benevole','partenaire','mentorat')),
+ nom text not null check(length(nom)<=100), email text not null check(length(email)<=150), message text not null check(length(message)<=1500),
+ statut text not null default 'nouveau' check(statut in('nouveau','accepte','refuse')), cree date not null default current_date);
+alter table equipe enable row level security; alter table demandes enable row level security;
+alter table publications drop constraint publications_type_check;
+alter table publications add check(type in('evenement','actualite','temoignage','offre','benevolat','mentorat'));
+create function mon_role() returns text language sql security definer set search_path=public as
+$$ select case when est_admin() then 'admin' else (select role from equipe where user_id=auth.uid()) end $$;
+create function mon_dept() returns uuid language sql security definer set search_path=public as
+$$ select departement_id from equipe where user_id=auth.uid() and role='departement' $$;
+create policy resp on departements for select using(id=mon_dept());
+create policy resp on membres for select using(departement_id=mon_dept());
+create policy envoi on demandes for insert with check(statut='nouveau');
+create policy a on demandes for all using(est_admin()) with check(est_admin());
+create policy part on demandes for all using(type='partenaire' and mon_role()='partenariats') with check(type='partenaire' and mon_role()='partenariats');
+create function liste_equipe() returns table(user_id uuid,email text,role text) language sql security definer set search_path=public as
+$$ select u.id,u.email::text,coalesce(e.role,'admin') from auth.users u left join equipe e on e.user_id=u.id left join admins a on a.user_id=u.id
+ where est_admin() and (a.user_id is not null or e.user_id is not null) $$;
+create function definir_role(p_email text,p_role text,p_dept uuid default null) returns void language plpgsql security definer set search_path=public as
+$$ declare u uuid; begin
+ if not est_admin() then raise exception 'Accès refusé'; end if;
+ select id into u from auth.users where lower(email)=lower(trim(p_email));
+ if u is null then raise exception 'Créez d’abord ce compte dans Supabase > Authentication'; end if;
+ if u=auth.uid() then raise exception 'Vous ne pouvez pas modifier votre propre accès'; end if;
+ if p_role='departement' and p_dept is null then raise exception 'Choisissez un département'; end if;
+ delete from admins where user_id=u; delete from equipe where user_id=u;
+ if p_role='admin' then insert into admins values(u);
+ elsif p_role<>'aucun' then insert into equipe values(u,p_role,p_dept); end if;
 end $$;
-create function attestation(p_id uuid) returns json language sql security definer set search_path=public as
-$$ select json_build_object('nom',m.nom,'role',m.role,'date',m.date_adhesion,'departement',d.nom,'universite',d.universite)
- from membres m join departements d on d.id=m.departement_id where m.id=p_id $$;
-create table publications(id uuid primary key default gen_random_uuid(), type text not null check(type in('evenement','actualite','temoignage')),
- titre text not null, texte text not null, jour date not null);
-alter table publications enable row level security;
-create policy lecture on publications for select using(true);
-create policy a on publications for all using(est_admin()) with check(est_admin());
-create function liste_departements() returns json language sql security definer set search_path=public as
-$$ select json_agg(json_build_object('nom',nom,'universite',universite,'code_membre',code_membre)) from departements $$;
--- Après avoir créé votre compte dans Authentication > Users, copiez son UID :
--- insert into admins values ('VOTRE-UID');
+grant select,insert,update,delete on departements,membres,publications,equipe,demandes to authenticated;
+grant select on publications to anon; grant insert on demandes to anon;
