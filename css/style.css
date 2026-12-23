@@ -15,3 +15,5 @@ footer{background:var(--v);color:#fff;padding:28px 20px;display:flex;gap:40px;fl
 main:has(table),main:has(.onglets){max-width:1050px}textarea{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--l);background:var(--c);color:var(--t)}
 .defile{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--c);margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--l);vertical-align:top}
 .onglets{border-bottom:2px solid var(--l);padding-bottom:8px;margin-bottom:16px;gap:4px}.onglets .actif{background:var(--r)}.chiffre{font-size:2.2rem}td a{color:var(--r)}
+header{background:#fff;align-items:center}header a{color:#36005f}header .btn{color:#fff}
+:root{--v:#4b0a77;--r:#e0218a}
