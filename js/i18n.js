@@ -1,5 +1,14 @@
 const LANGUE=(()=>{try{return localStorage.cfh_lang||'fr'}catch{return'fr'}})();
-const EN=Object.fromEntries(`Accueil=Home
+const EN=Object.fromEntries(`Nées au Togo, tournées vers l’Afrique=Born in Togo, looking to Africa
+Cybersecurity for Her est portée par des jeunes femmes qui veulent voir plus de femmes dans la technologie.=Cybersecurity for Her is led by young women who want to see more women in technology.
+Ce qui nous anime=What drives us
+Apprendre=Learn
+Tisser des liens=Connect
+Oser la technologie et progresser ensemble.=Dare to take on technology and grow together.
+Créer des liens entre étudiantes et professionnelles.=Build links between students and professionals.
+Agir=Act
+Ouvrir la voie à d’autres femmes dans le numérique.=Open the way for other women in tech.
+Accueil=Home
 À propos=About
 Événements=Events
 Opportunités=Opportunities

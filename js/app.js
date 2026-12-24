@@ -25,7 +25,7 @@ async function page(){
   const c=app.querySelector('canvas');await dessiner(c,a);
   app.querySelector('button').onclick=()=>{const l=document.createElement('a');l.href=c.toDataURL();l.download='attestation.png';l.click()};
  }else if(p==='apropos'){
-  app.innerHTML='<h1>Qui sommes-nous ?</h1><p>Cybersecurity for Her est une communauté fondée par BINAWAI Ereke Rachel pour former et réunir les femmes autour de la cybersécurité, université par université.</p>';
+  app.innerHTML='<div class="hero"><h1>Nées au Togo, tournées vers l’Afrique</h1><p>Cybersecurity for Her est portée par des jeunes femmes qui veulent voir plus de femmes dans la technologie.</p></div><h2>Ce qui nous anime</h2>'+grille([['Apprendre','Oser la technologie et progresser ensemble.'],['Tisser des liens','Créer des liens entre étudiantes et professionnelles.'],['Agir','Ouvrir la voie à d’autres femmes dans le numérique.']])+'<p><a class="btn" href="#adherer">Rejoindre la communauté</a></p>';
  }else if(p==='evenements'||p==='actualites'){
   const e=p==='evenements';
   app.innerHTML=`<h1>${e?'Événements':'Actualités'}</h1>`+publications(await api.pubs(),e?'evenement':'actualite','Rien de publié pour le moment. Revenez bientôt.');
