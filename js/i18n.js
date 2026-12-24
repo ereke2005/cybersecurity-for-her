@@ -189,6 +189,14 @@ est responsable d’université=is University Lead
 est responsable des partenariats=is Partnerships Lead
 Fondatrice=Founder
 Vous avez été déconnectée pour cause d’inactivité.=You were signed out due to inactivity.
+Modifier=Edit
+Enregistrer=Save
+Annuler=Cancel
+Membre=Member
+Modifier ou supprimer un membre=Edit or delete a member
+Retirer l’accès ?=Remove access?
+Supprimer ce département et tous ses membres ?=Delete this department and all its members?
+Modification refusée=Update denied
 Confirmez d’abord votre e-mail=Confirm your email first
 Lien d’invitation invalide=Invalid invitation link
 Ce département a déjà un responsable=This department already has a lead`.split('\n').map(l=>l.split('=')));
