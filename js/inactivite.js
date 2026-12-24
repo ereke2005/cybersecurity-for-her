@@ -29,6 +29,13 @@ if(sb){
  verifier();
  if(sessionStorage.cfh_expire){
   delete sessionStorage.cfh_expire;
-  setTimeout(()=>alert('Vous avez été déconnectée pour cause d’inactivité.'),300);
+  const msg=document.createElement('p');
+  msg.setAttribute('role','alert');
+  msg.textContent='Vous avez été déconnectée pour cause d’inactivité.'; // traduit par i18n.js
+  msg.style.cssText='color:#b00020;font-weight:600;text-align:center;margin:0;padding:12px 20px';
+  document.querySelector('main').before(msg);
+  // Le message disparaît en changeant de page ou en se reconnectant
+  addEventListener('hashchange',()=>msg.remove(),{once:true});
+  sb.auth.onAuthStateChange((_,session)=>{if(session)msg.remove()});
  }
 }
