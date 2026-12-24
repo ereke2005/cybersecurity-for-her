@@ -7,10 +7,12 @@ if(sb){
  // La date est dans localStorage : commune à tous les onglets, conservée après fermeture
  const expire=()=>Date.now()-Number(localStorage.getItem(ACTIVITE)||Date.now())>=DELAI;
  const verifier=async()=>{
+  if(!localStorage.getItem(ACTIVITE))localStorage.setItem(ACTIVITE,Date.now()); // démarre le compteur sans attendre un geste
   if(enCours||!expire())return;
   enCours=true;
   const connectee=(await sb.auth.getSession()).data.session;
   if(connectee){
+   localStorage.cfh_motif='inactivite'; // pour alerter aussi les autres onglets
    const {error}=await sb.auth.signOut({scope:'local'});
    if(error)localStorage.removeItem(SESSION); // hors ligne : on efface quand même la session
    localStorage.removeItem('cfh_moi');
@@ -24,16 +26,18 @@ if(sb){
  ['pointerdown','pointermove','keydown','scroll','touchstart'].forEach(e=>addEventListener(e,activite,{passive:true}));
  document.addEventListener('visibilitychange',verifier);
  // Déconnexion dans un autre onglet : on efface aussi les données affichées ici
- addEventListener('storage',e=>{if(e.key===SESSION&&!e.newValue)location.reload()});
+ addEventListener('storage',e=>{if(e.key!==SESSION||e.newValue)return;if(localStorage.cfh_motif)sessionStorage.cfh_expire='1';location.reload()});
  setInterval(verifier,1000);
+ sb.auth.onAuthStateChange((_,session)=>{if(session)localStorage.removeItem('cfh_motif')});
  verifier();
  if(sessionStorage.cfh_expire){
   delete sessionStorage.cfh_expire;
   const msg=document.createElement('p');
   msg.setAttribute('role','alert');
   msg.textContent='Vous avez été déconnectée pour cause d’inactivité.'; // traduit par i18n.js
-  msg.style.cssText='color:#b00020;font-weight:600;text-align:center;margin:0;padding:12px 20px';
-  document.querySelector('main').before(msg);
+  msg.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:100;margin:0;padding:14px 20px;text-align:center;font-weight:600;color:#fff;background:#c62828;border-radius:8px;cursor:pointer';
+  msg.onclick=()=>msg.remove(); // un clic ferme l’alerte
+  document.body.append(msg);
   // Le message disparaît en changeant de page ou en se reconnectant
   addEventListener('hashchange',()=>msg.remove(),{once:true});
   sb.auth.onAuthStateChange((_,session)=>{if(session)msg.remove()});
