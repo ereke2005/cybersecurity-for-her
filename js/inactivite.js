@@ -35,7 +35,7 @@ if(sb){
   const msg=document.createElement('p');
   msg.setAttribute('role','alert');
   msg.textContent='Vous avez été déconnectée pour cause d’inactivité.'; // traduit par i18n.js
-  msg.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:100;margin:0;padding:14px 20px;text-align:center;font-weight:600;color:#fff;background:#c62828;border-radius:8px;cursor:pointer';
+  msg.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100;width:max-content;max-width:90%;margin:0;padding:3px 10px;font-size:12px;color:#9b2c2c;background:#fdf2f2;border:1px solid #f0caca;border-radius:6px;cursor:pointer';
   msg.onclick=()=>msg.remove(); // un clic ferme l’alerte
   document.body.append(msg);
   // Le message disparaît en changeant de page ou en se reconnectant
