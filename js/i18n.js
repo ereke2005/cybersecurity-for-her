@@ -188,6 +188,7 @@ est membre du département=is a member of the department
 est responsable d’université=is University Lead
 est responsable des partenariats=is Partnerships Lead
 Fondatrice=Founder
+Vous avez été déconnectée pour cause d’inactivité.=You were signed out due to inactivity.
 Confirmez d’abord votre e-mail=Confirm your email first
 Lien d’invitation invalide=Invalid invitation link
 Ce département a déjà un responsable=This department already has a lead`.split('\n').map(l=>l.split('=')));
