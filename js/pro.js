@@ -14,14 +14,16 @@ async function pro(p){
   const l=await api.pubs();
   app.innerHTML='<h1>Opportunités</h1>'+[['Offres','offre'],['Bénévolat','benevolat'],['Sessions de mentorat','mentorat']].map(([t,k])=>`<h2>${t}</h2>${publications(l,k,'Rien de publié pour le moment.')}`).join('')+'<p><a class="btn" href="#participer">Envoyer une demande</a></p>';return}
  if(!(await sb.auth.getSession()).data.session){
-  app.innerHTML='<h1>Espace équipe</h1><form><input name="email" type="email" placeholder="E-mail" required><input name="password" type="password" placeholder="Mot de passe" required><button>Se connecter</button></form>';
-  formulaire('form',async d=>{if((await sb.auth.signInWithPassword(d)).error)throw Error('Identifiants incorrects');await page()});return}
+  app.innerHTML='<h1>Se connecter</h1><form><input name="email" type="email" placeholder="E-mail" required><input name="password" type="password" placeholder="Mot de passe" required><button>Se connecter</button></form>'+(localStorage.cfh_moi?`<p><a href="#attestation=${esc(localStorage.cfh_moi)}">Ouvrir mon espace membre</a></p>`:'<p>Pas encore de compte ? <a href="#adherer">Adhérer</a></p>');
+  formulaire('form',async d=>{if((await sb.auth.signInWithPassword(d)).error)throw Error('Identifiants incorrects');await page()});
+  app.querySelector('form').insertAdjacentHTML('beforeend','<button type="button" id="code">Recevoir un code par e-mail</button>');
+  app.querySelector('#code').onclick=()=>essayer(async()=>{const e=app.querySelector('[name=email]');if(e.reportValidity())await demanderCode(e.value,false,page)});return}
  const role=ok(await sb.rpc('mon_role'));
  const sortir=async()=>{await sb.auth.signOut();onglet='Vue d’ensemble';await page()};
- if(!role){app.innerHTML='<h1>Accès refusé</h1><p>Ce compte n’a aucun rôle.</p><button id="out">Se déconnecter</button>';app.querySelector('#out').onclick=sortir;return}
+ if(!role)return espace();
  const lire=async t=>ok(await sb.from(t).select('*'));
  const [deps,mem,dem,pubs]=await Promise.all(['departements','membres','demandes','publications'].map(lire));
- const onglets={admin:['Vue d’ensemble','Départements','Membres','Demandes','Publications','Accès'],partenariats:['Vue d’ensemble','Demandes'],departement:['Vue d’ensemble','Membres']}[role];
+ const onglets={admin:['Vue d’ensemble','Départements','Membres','Demandes','Publications','Accès','Droits d’accès','Journal'],partenariats:['Vue d’ensemble','Demandes'],departement:['Vue d’ensemble','Membres']}[role];
  if(!onglets.includes(onglet))onglet=onglets[0];
  const dep=id=>esc(deps.find(d=>d.id===id)?.nom||'');
  const bouton=(a,id,t)=>`<button data-a="${a}" data-id="${id}">${t}</button>`;
@@ -31,11 +33,18 @@ async function pro(p){
   const s={admin:[['Départements',deps.length],['Membres',mem.length],['Bénévoles à traiter',n('benevole')],['Mentorats à traiter',n('mentorat')],['Partenaires à traiter',n('partenaire')],['Publications',pubs.length]],
    partenariats:[['Partenaires à traiter',n('partenaire')],['Demandes reçues',dem.length]],departement:[['Membres de mon département',mem.length]]}[role];
   h='<div class="g">'+s.map(([t,v])=>`<section><strong class="chiffre">${v}</strong><br>${t}</section>`).join('')+'</div>';
+  if(role==='admin')h+='<h2>Membres par département</h2>'+tableau(['Université','Département','Membres',''],deps.map(d=>{const k=mem.filter(m=>m.departement_id===d.id).length;return[esc(d.universite),esc(d.nom),k,`<div class="barre" style="width:${mem.length?k/mem.length*160:0}px"></div>`]}))+
+  '<h2>Dernières demandes</h2>'+tableau(['Date','Type','Nom','Statut'],[...dem].sort((a,b)=>b.cree.localeCompare(a.cree)).slice(0,5).map(d=>[d.cree,d.type,esc(d.nom),d.statut]));
+ }else if(onglet==='Droits d’accès'){
+  h=tableau(['Action','Administratrice','Partenariats','Département','Visiteur'],[['Gérer les départements','Oui','','',''],['Voir les membres','Tous','','Son département',''],['Supprimer un membre','Oui','','',''],['Traiter les demandes','Toutes','Partenariats','',''],['Publier','Oui','','',''],['Gérer les accès et le journal','Oui','','',''],['Envoyer une demande','Oui','Oui','Oui','Oui']]);
+ }else if(onglet==='Journal'){
+  const r=await sb.from('journal').select('*').order('id',{ascending:false}).limit(100);
+  h=r.error?'<p>Exécutez supabase/maj3.sql pour activer le journal.</p>':tableau(['Date','Compte','Action','Table'],r.data.map(j=>[new Date(j.quand).toLocaleString('fr-FR'),esc(j.qui),j.action,j.objet]));
  }else if(onglet==='Départements'){
   h='<form id="f"><input name="nom" placeholder="Nom du département" required><input name="universite" placeholder="Université" required><button>Créer le département</button></form>'+
   tableau(['Département','Université','Membres','Liens d’invitation'],deps.map(d=>[esc(d.nom),esc(d.universite),mem.filter(m=>m.departement_id===d.id).length,bouton('lien',d.code_resp,'Responsable')+bouton('lien',d.code_membre,'Membres')]));
  }else if(onglet==='Membres'){
-  h='<input id="q" placeholder="Rechercher un membre">'+tableau(['Nom','E-mail','Département','Rôle','Actions'],mem.map(m=>[esc(m.nom),esc(m.email),dep(m.departement_id),m.role,`<a href="#attestation=${m.id}">Attestation</a> `+(role==='admin'?bouton('suppr-membres',m.id,'Supprimer'):'')]));
+  h='<input id="q" placeholder="Rechercher un membre"><button id="csv">Exporter en CSV</button>'+tableau(['Nom','E-mail','Département','Rôle','Actions'],mem.map(m=>[esc(m.nom),esc(m.email),dep(m.departement_id),m.role,`<a href="#attestation=${m.id}">Attestation</a> `+(role==='admin'?bouton('suppr-membres',m.id,'Supprimer'):'')]));
  }else if(onglet==='Demandes'){
   h=tableau(['Date','Type','Contact','Message','Statut','Actions'],dem.map(d=>[d.cree,d.type,esc(d.nom)+'<br>'+esc(d.email),esc(d.message),d.statut,bouton('accepte',d.id,'Accepter')+bouton('refuse',d.id,'Refuser')]));
  }else if(onglet==='Publications'){
@@ -46,7 +55,9 @@ async function pro(p){
   h=`<p>Créez d’abord le compte dans Supabase (Authentication, Users), puis donnez-lui un rôle ici.</p><form id="f"><input name="p_email" type="email" placeholder="E-mail du compte" required><select name="p_role">${options(NOMS)}<option value="aucun">Retirer l’accès</option></select><select name="p_dept"><option value="">Département (pour un responsable)</option>${deps.map(d=>`<option value="${d.id}">${esc(d.universite)} : ${esc(d.nom)}</option>`).join('')}</select><button>Enregistrer l’accès</button></form>`+
   tableau(['E-mail','Rôle'],eq.map(u=>[esc(u.email),NOMS[u.role]]));
  }
- app.innerHTML=`<h1>Tableau de bord</h1><p>${NOMS[role]} <button id="out">Se déconnecter</button></p><nav class="onglets">${onglets.map(o=>`<button ${o===onglet?'class="actif"':''}>${o}</button>`).join('')}</nav>${h}`;
+ app.innerHTML=`<h1>Tableau de bord</h1><p>${NOMS[role]} <button id="out">Se déconnecter</button> <a href="#espace">Mon compte et attestation</a></p><div class="tableau"><nav class="onglets">${onglets.map(o=>`<button ${o===onglet?'class="actif"':''}>${o}</button>`).join('')}</nav><div>${h}</div></div>`;
+ const x=app.querySelector('#csv');if(x)x.onclick=()=>{const c=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+[['Nom','E-mail','Département','Rôle','Adhésion'],...mem.map(m=>[m.nom,m.email,deps.find(d=>d.id===m.departement_id)?.nom||'',m.role,m.date_adhesion])].map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv'}));l.download='membres.csv';l.click()};
  app.querySelector('#out').onclick=sortir;
  app.querySelectorAll('.onglets button').forEach(b=>b.onclick=()=>{onglet=b.textContent;essayer(page)});
  const q=app.querySelector('#q');if(q)q.oninput=()=>app.querySelectorAll('tr+tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q.value.toLowerCase()));

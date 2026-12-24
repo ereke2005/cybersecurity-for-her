@@ -6,7 +6,9 @@ const grille=l=>'<div class="g">'+l.map(c=>carte(...c)).join('')+'</div>';
 const publications=(l,type,vide)=>l.filter(p=>p.type===type).map(p=>carte(esc(p.titre),esc(p.jour)+'<br>'+esc(p.texte))).join('')||`<p>${vide}</p>`;
 async function page(){
  const [p,v]=location.hash.slice(1).split('=');
- if(['admin','opportunites','participer'].includes(p))return pro(p);
+ if(p==='espace'&&sb)return espace();
+ if(p==='rejoindre'&&sb)return adhesion(v);
+ if(['admin','connexion','opportunites','participer'].includes(p))return pro(p);
  if(p==='rejoindre'){
   const i=await api.invitation(v);
   if(!i){app.innerHTML='<h1>Lien invalide</h1><p>Demandez un nouveau lien à votre responsable.</p>';return}
@@ -31,15 +33,15 @@ async function page(){
   const d=await api.liste();
   app.innerHTML='<h1>Adhérer</h1>'+(d.length?`<p>Choisissez votre université.</p><select><option value="">Mon département</option>${d.map(d=>`<option value="${d.code_membre}">${esc(d.universite)} : ${esc(d.nom)}</option>`).join('')}</select>`:'<p>Aucun département n’est encore ouvert.</p>');
   const c=app.querySelector('select');if(c)c.onchange=()=>c.value&&(location.hash='rejoindre='+c.value);
- }else if(p==='connexion'){
-  const moi=localStorage.cfh_moi;
-  app.innerHTML='<h1>Se connecter</h1>'+(moi?`<p><a class="btn" href="#attestation=${esc(moi)}">Ouvrir mon espace</a></p>`:'<p>Ouvrez le lien de votre espace membre, reçu lors de votre adhésion.</p>');
  }else{
   const t=(await api.pubs()).filter(p=>p.type==='temoignage');
-  app.innerHTML=`<div class="hero"><p>Former, innover, protéger</p><h1>La communauté qui ouvre la cybersécurité aux femmes d’Afrique</h1><p>Formations, événements, projets et mentorat, université par université.</p><a class="btn" href="#adherer">Rejoindre la communauté</a> <a href="#evenements" style="color:var(--t)">Voir les événements</a></div>
-  <h2>Quatre pôles, une même ambition</h2>`+grille([['CFH Challenge','Un défi annuel de cybersécurité entre universités.'],['CFH Academy','Des parcours de formation et de certification.'],['CFH Média','Articles et conseils pour se protéger en ligne.'],['CFH Labs','Des projets pour répondre à des problèmes concrets.']])+
-  '<h2>Apprendre, partager et créer</h2>'+grille([['Apprentissage','Réseaux, cryptographie et défense, à tous les niveaux.'],['Innovation','Hackathons et projets communautaires.'],['Collaboration','Mentorat, réseau et opportunités professionnelles.'],['Recherche','Publications et conférences.']])+
-  (t.length?'<h2>Témoignages</h2>'+grille(t.map(p=>[esc(p.titre),esc(p.texte)])):'')+'<div class="hero"><h2>Prête à rejoindre l’aventure ?</h2><a class="btn" href="#adherer">Devenir membre</a></div>';
+  const liste=l=>grille(l);
+  app.innerHTML=`<div class="hero"><h1>Donner aux femmes africaines les moyens de sécuriser l’avenir numérique</h1><p>Un réseau universitaire panafricain qui réunit les jeunes femmes en cybersécurité, un campus et une communauté à la fois.</p><a class="btn" href="#adherer">Rejoindre la communauté</a> <a href="#participer">Devenir bénévole ou partenaire</a></div>`+
+  '<h2>Notre ambition</h2>'+liste([['Jusqu’à 57 universités','Une présence à travers l’Afrique.'],['12 mois d’engagement','Un programme d’activités régulières.'],['Une communauté','Panafricaine, portée par ses responsables et bénévoles.']])+
+  '<h2>Responsables universitaires</h2>'+liste([['Représenter','Porter Cybersecurity for Her dans son université.'],['Mobiliser','Réunir les étudiantes et recruter des bénévoles.'],['Organiser','Sensibilisation, événements et ateliers.'],['Rendre compte','Partager rapports et retours avec l’équipe centrale.']])+
+  '<h2>Au programme</h2>'+liste([['Sensibiliser','Campagnes, vie privée et sécurité en ligne.'],['Se former','Ateliers d’initiation, formations et démonstrations.'],['Rencontrer','Webinaires, conférences et réseautage.'],['Se défier','Compétitions Capture-the-Flag.']])+
+  '<h2>En présentiel, en ligne ou hybride</h2><p>Chaque équipe organise ses activités selon ses moyens et son contexte.</p><h2>Reconnaissance</h2><p>Au terme des 12 mois, les bénévoles et responsables qui remplissent les critères de participation pourront recevoir un certificat.</p>'+
+  (t.length?'<h2>Témoignages</h2>'+grille(t.map(p=>[esc(p.titre),esc(p.texte)])):'');
  }
  scrollTo(0,0);
 }
